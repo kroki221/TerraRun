@@ -6,6 +6,4 @@ public class UserTournament
     public int UserId { get; set; }
     public int TournamentId { get; set; }
     public Tournament Tournament { get; set; } = null!;
-    
-    public List<string> CapturedCells { get; set; } = new();
 }

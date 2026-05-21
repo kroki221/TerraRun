@@ -14,4 +14,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<CapturedCell> CapturedCells { get; set; }
     public DbSet<Tournament> Tournaments { get; set; }
     public DbSet<UserTournament> UserTournaments { get; set; }
+    public DbSet<TournamentCell> TournamentCells { get; set; }
+    DbSet<GarminToken> GarminTokens { get; set; }
 }

@@ -7,16 +7,39 @@ EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Debug|x64.Build.0 = Debug|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Debug|x86.Build.0 = Debug|Any CPU
 		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Release|x64.ActiveCfg = Release|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Release|x64.Build.0 = Release|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Release|x86.ActiveCfg = Release|Any CPU
+		{816031AC-2D57-4C80-9A52-5D4663C3EDF7}.Release|x86.Build.0 = Release|Any CPU
 		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Debug|x64.Build.0 = Debug|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Debug|x86.Build.0 = Debug|Any CPU
 		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Release|x64.ActiveCfg = Release|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Release|x64.Build.0 = Release|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Release|x86.ActiveCfg = Release|Any CPU
+		{80A44777-A8BD-439A-92BF-B634049FE5CA}.Release|x86.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 EndGlobal

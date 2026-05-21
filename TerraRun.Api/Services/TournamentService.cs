@@ -6,13 +6,21 @@ using TerraRun.Api.Models;
 namespace TerraRun.Api.Services;
 
 public interface ITournamentService
+
 {
+
     Task<string> CreateAsync(TournamentCreateDto dto);
+
     Task<(bool Ok, string Message)> JoinAsync(JoinCodeDto dto);
+
     Task<List<TournamentListItemDto>> GetMyAsync(int userId);
+
     Task<CapturedCellDto?> CaptureCellAsync(int tournamentId, int userId, RunDto dto);
+
     Task<List<CapturedCellDto>> GetTournamentCellsAsync(int tournamentId);
+
     Task<List<LeaderboardEntryDto>> GetLeaderboardAsync(int tournamentId);
+
 }
 
 public class TournamentService : ITournamentService
@@ -60,8 +68,7 @@ public class TournamentService : ITournamentService
         _context.UserTournaments.Add(new UserTournament
         {
             UserId = dto.UserId,
-            TournamentId = tournament.Id,
-            CapturedCells = []
+            TournamentId = tournament.Id
         });
 
         await _context.SaveChangesAsync();
@@ -88,77 +95,79 @@ public class TournamentService : ITournamentService
 
     public async Task<CapturedCellDto?> CaptureCellAsync(int tournamentId, int userId, RunDto dto)
     {
-        var participant = await _context.UserTournaments
-            .FirstOrDefaultAsync(ut => ut.TournamentId == tournamentId && ut.UserId == userId);
-        if (participant is null)
-            return null;
+        var isParticipant = await _context.UserTournaments
+            .AnyAsync(ut => ut.TournamentId == tournamentId && ut.UserId == userId);
+        
+        if (!isParticipant) return null;
 
         var cellId = _geoCellService.GetCellIndex(dto.Latitude, dto.Longitude);
-        if (!participant.CapturedCells.Contains(cellId))
+        
+        var existingCell = await _context.TournamentCells
+            .FirstOrDefaultAsync(tc => tc.TournamentId == tournamentId && tc.H3Index == cellId);
+
+        if (existingCell == null)
         {
-            participant.CapturedCells.Add(cellId);
-            _context.Entry(participant).Property(x => x.CapturedCells).IsModified = true;
-            await _context.SaveChangesAsync();
+            _context.TournamentCells.Add(new TournamentCell
+            {
+                TournamentId = tournamentId,
+                H3Index = cellId,
+                OwnerUserId = userId,
+                CapturedAt = DateTime.UtcNow
+            });
         }
+        else if (existingCell.OwnerUserId != userId)
+        {
+            existingCell.OwnerUserId = userId;
+            existingCell.CapturedAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync();
 
         return new CapturedCellDto
         {
             CellId = cellId,
-            OwnerUserId = participant.UserId,
+            OwnerUserId = userId,
             Boundary = _geoCellService.GetBoundary(cellId)
         };
     }
 
     public async Task<List<CapturedCellDto>> GetTournamentCellsAsync(int tournamentId)
     {
-        var participants = await _context.UserTournaments
-            .Where(x => x.TournamentId == tournamentId)
-            .Select(x => new TournamentParticipantCellsDto
+        return await _context.TournamentCells
+            .Where(tc => tc.TournamentId == tournamentId)
+            .Select(tc => new CapturedCellDto
             {
-                UserId = x.UserId,
-                CapturedCells = x.CapturedCells
+                CellId = tc.H3Index,
+                OwnerUserId = tc.OwnerUserId,
+                Boundary = _geoCellService.GetBoundary(tc.H3Index)
             })
             .ToListAsync();
-
-        var result = new List<CapturedCellDto>();
-        foreach (var participant in participants)
-        {
-            foreach (var cellId in participant.CapturedCells)
-            {
-                result.Add(new CapturedCellDto
-                {
-                    CellId = cellId,
-                    OwnerUserId = participant.UserId,
-                    Boundary = _geoCellService.GetBoundary(cellId)
-                });
-            }
-        }
-
-        return result;
     }
 
     public async Task<List<LeaderboardEntryDto>> GetLeaderboardAsync(int tournamentId)
     {
-        var rows = await _context.UserTournaments
-            .Where(x => x.TournamentId == tournamentId)
-            .Join(_context.Users,
-                ut => ut.UserId,
-                u => u.Id,
-                (ut, u) => new
-                {
-                    ut.UserId,
-                    u.Username,
-                    CellsCount = ut.CapturedCells.Count
-                })
-            .OrderByDescending(x => x.CellsCount)
-            .ThenBy(x => x.Username)
+        var stats = await _context.TournamentCells
+            .Where(tc => tc.TournamentId == tournamentId)
+            .GroupBy(tc => tc.OwnerUserId)
+            .Select(g => new
+            {
+                UserId = g.Key,
+                CellsCount = g.Count()
+            })
             .ToListAsync();
+        
+        var userIds = stats.Select(s => s.UserId).ToList();
+        var users = await _context.Users
+            .Where(u => userIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.Username);
 
-        return rows.Select((x, idx) => new LeaderboardEntryDto
+        return stats
+            .OrderByDescending(x => x.CellsCount)
+            .Select((x, idx) => new LeaderboardEntryDto
             {
                 Rank = idx + 1,
                 UserId = x.UserId,
-                UserName = x.Username,
+                UserName = users.GetValueOrDefault(x.UserId, "Unknown"),
                 CellsCount = x.CellsCount
             })
             .ToList();
