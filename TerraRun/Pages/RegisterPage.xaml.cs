@@ -16,15 +16,33 @@ public partial class RegisterPage
     {
         try 
         {
-            var success = await _authService.Register(UsernameEntry.Text, EmailEntry.Text, PasswordEntry.Text);
+            var username = UsernameEntry.Text?.Trim() ?? string.Empty;
+            var email = EmailEntry.Text?.Trim() ?? string.Empty;
+            var password = PasswordEntry.Text ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(username) ||
+                string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(password))
+            {
+                await DisplayAlert("Ошибка", "Заполните логин, email и пароль.", "ОК");
+                return;
+            }
+
+            if (password.Length < 8)
+            {
+                await DisplayAlert("Ошибка", "Пароль должен содержать минимум 8 символов.", "ОК");
+                return;
+            }
+
+            var success = await _authService.Register(username, email, password);
             if (success != null)
             {
-                await DisplayAlert("good", "good", "ОК");
+                await DisplayAlert("Готово", "Аккаунт создан.", "ОК");
                 await Navigation.PopAsync();
             }
             else
             {
-                await DisplayAlert("Ошибка", "Сервер вернул ошибку. Проверь логи API.", "ОК");
+                await DisplayAlert("Ошибка", _authService.LastError ?? "Сервер вернул ошибку.", "ОК");
             }
         }
         catch (Exception ex)

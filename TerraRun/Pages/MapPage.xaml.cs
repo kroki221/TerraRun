@@ -13,6 +13,8 @@ public partial class MapPage
     private readonly RunService _runService;
     private readonly GpsService _gpsService = new();
     private readonly Mapsui.Layers.WritableLayer _routeLayer = new();
+    private CancellationTokenSource? _locationLoopCts;
+    private bool _isMapInitialized;
     
     public MapPage()
     {
@@ -23,29 +25,57 @@ public partial class MapPage
 
     private void SetupMap()
     {
-        Dispatcher.Dispatch(async () =>
-        {
-            MapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
-            MapView.Map.Layers.Add(_routeLayer);
-            
-            MapView.Map.Navigator.ZoomToLevel(15);
-            MapView.MyLocationLayer.Enabled = true;
-            
-            if (!await _gpsService.CheckAndRequestPermissions())
-            {
-                await DisplayAlert("Ошибка", "Без GPS мы не работаем", "ОК");
-            }
+        if (_isMapInitialized)
+            return;
 
-            await RefreshMapCells();
-            _ = Task.Run(() => ContinuousLocationUpdate());
-        });
+        MapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
+        MapView.Map.Layers.Add(_routeLayer);
+        MapView.Map.Navigator.ZoomToLevel(15);
+        MapView.MyLocationLayer.Enabled = true;
+        _isMapInitialized = true;
     }
 
-    private async Task ContinuousLocationUpdate()
+    protected override async void OnAppearing()
     {
-        while (true)
+        base.OnAppearing();
+
+        if (!await _gpsService.CheckAndRequestPermissions())
         {
-            var location = await _gpsService.GetCurrentLocation();
+            await DisplayAlert("Ошибка", "Без GPS мы не работаем", "ОК");
+            return;
+        }
+
+        await RefreshMapCells();
+        StartLocationLoop();
+    }
+
+    protected override void OnDisappearing()
+    {
+        StopLocationLoop();
+        base.OnDisappearing();
+    }
+
+    private void StartLocationLoop()
+    {
+        if (_locationLoopCts != null)
+            return;
+
+        _locationLoopCts = new CancellationTokenSource();
+        _ = ContinuousLocationUpdate(_locationLoopCts.Token);
+    }
+
+    private void StopLocationLoop()
+    {
+        _locationLoopCts?.Cancel();
+        _locationLoopCts?.Dispose();
+        _locationLoopCts = null;
+    }
+
+    private async Task ContinuousLocationUpdate(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var location = await _gpsService.GetCurrentLocation(cancellationToken);
             if (location != null)
             {
                 MainThread.BeginInvokeOnMainThread(() =>
@@ -61,7 +91,15 @@ public partial class MapPage
                     if (response?.Boundary != null) await RefreshMapCells();
                 }
             }
-            await Task.Delay(5000);
+
+            try
+            {
+                await Task.Delay(5000, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
     }
 
@@ -93,6 +131,12 @@ public partial class MapPage
         }
         else
         {
+            if (UserSession.LoggedInUserId == null)
+            {
+                await DisplayAlert("Ошибка", "Сначала войдите в аккаунт", "ОК");
+                return;
+            }
+
             var runId = await _runService.StartRun(UserSession.LoggedInUserId.Value);
             if (runId.HasValue)
             {

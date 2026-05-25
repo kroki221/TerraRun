@@ -1,33 +1,58 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:mapsui="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
              x:Class="TerraRun.MainPage"
-             Title="Авторизация">
+             Title="Авторизация"
+             BackgroundColor="#F3F4F6">
 
-    <Grid>
-        <mapsui:MapView x:Name="MapView" 
-                        VerticalOptions="FillAndExpand" 
-                        HorizontalOptions="FillAndExpand" />
-        
-        <VerticalStackLayout VerticalOptions="Center" 
-                             HorizontalOptions="Center" 
-                             Padding="20" 
-                             BackgroundColor="#AAFFFFFF" 
-                             WidthRequest="300"
-                             Spacing="15">
-            
-            <Entry x:Name="LoginUsername" Placeholder="Логин" />
-            <Entry x:Name="LoginPassword" Placeholder="Пароль" IsPassword="True" />
-            
-            <Button Text="Войти" 
-                    Clicked="OnLoginClicked" 
-                    BackgroundColor="Orange" />
-            
-            <Button Text="Регистрация" 
-                    Clicked="OnGoToRegisterClicked" 
-                    BackgroundColor="Transparent" 
-                    TextColor="Blue" />
+    <Grid Padding="28" RowDefinitions="*, Auto, *">
+        <VerticalStackLayout Grid.Row="1"
+                             Spacing="18"
+                             HorizontalOptions="Fill"
+                             MaximumWidthRequest="360">
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="TerraRun"
+                       FontSize="34"
+                       FontAttributes="Bold"
+                       TextColor="#111827"
+                       HorizontalTextAlignment="Center"/>
+                <Label Text="Войдите, чтобы продолжить"
+                       FontSize="15"
+                       TextColor="#6B7280"
+                       HorizontalTextAlignment="Center"/>
+            </VerticalStackLayout>
+
+            <Border Stroke="#E5E7EB"
+                    StrokeShape="RoundRectangle 8"
+                    BackgroundColor="White"
+                    Padding="16">
+                <VerticalStackLayout Spacing="14">
+                    <Entry x:Name="LoginUsername"
+                           Placeholder="Логин"
+                           ClearButtonVisibility="WhileEditing"
+                           ReturnType="Next"/>
+
+                    <Entry x:Name="LoginPassword"
+                           Placeholder="Пароль"
+                           IsPassword="True"
+                           ClearButtonVisibility="WhileEditing"
+                           ReturnType="Done"/>
+
+                    <Button Text="Войти"
+                            Clicked="OnLoginClicked"
+                            BackgroundColor="#F97316"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="8"
+                            HeightRequest="48"/>
+
+                    <Button Text="Регистрация"
+                            Clicked="OnGoToRegisterClicked"
+                            BackgroundColor="Transparent"
+                            TextColor="#2563EB"/>
+                </VerticalStackLayout>
+            </Border>
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

@@ -14,6 +14,8 @@ public partial class TournamentMapPage : ContentPage
     private readonly TournamentsService _tournamentsService;
     private readonly GpsService _gpsService = new();
     private readonly Mapsui.Layers.WritableLayer _cellsLayer = new();
+    private CancellationTokenSource? _updateLoopCts;
+    private bool _isMapInitialized;
 
     public TournamentViewModel Tournament
     {
@@ -35,27 +37,57 @@ public partial class TournamentMapPage : ContentPage
 
     private void InitMap()
     {
-        Dispatcher.Dispatch(async () =>
-        {
-            MapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
-            MapView.Map.Layers.Add(_cellsLayer);
-            
-            MapView.Map.Navigator.ZoomToLevel(15);
-            MapView.MyLocationLayer.Enabled = true;
+        if (_isMapInitialized)
+            return;
 
-            if (await _gpsService.CheckAndRequestPermissions())
-            {
-                await RefreshTournamentCells();
-                _ = Task.Run(() => ContinuousUpdateLoop());
-            }
-        });
+        MapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
+        MapView.Map.Layers.Add(_cellsLayer);
+        MapView.Map.Navigator.ZoomToLevel(15);
+        MapView.MyLocationLayer.Enabled = true;
+        _isMapInitialized = true;
     }
 
-    private async Task ContinuousUpdateLoop()
+    protected override async void OnAppearing()
     {
-        while (true)
+        base.OnAppearing();
+
+        if (Tournament == null)
+            return;
+
+        if (!await _gpsService.CheckAndRequestPermissions())
+            return;
+
+        await RefreshTournamentCells();
+        StartUpdateLoop();
+    }
+
+    protected override void OnDisappearing()
+    {
+        StopUpdateLoop();
+        base.OnDisappearing();
+    }
+
+    private void StartUpdateLoop()
+    {
+        if (_updateLoopCts != null)
+            return;
+
+        _updateLoopCts = new CancellationTokenSource();
+        _ = ContinuousUpdateLoop(_updateLoopCts.Token);
+    }
+
+    private void StopUpdateLoop()
+    {
+        _updateLoopCts?.Cancel();
+        _updateLoopCts?.Dispose();
+        _updateLoopCts = null;
+    }
+
+    private async Task ContinuousUpdateLoop(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
         {
-            var location = await _gpsService.GetCurrentLocation();
+            var location = await _gpsService.GetCurrentLocation(cancellationToken);
             if (location != null)
             {
                 MainThread.BeginInvokeOnMainThread(() =>
@@ -81,7 +113,14 @@ public partial class TournamentMapPage : ContentPage
                 await RefreshTournamentCells();
             }
 
-            await Task.Delay(1000);
+            try
+            {
+                await Task.Delay(3000, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
     }
 

@@ -10,15 +10,18 @@ public partial class ProfilePage : ContentPage
         InitializeComponent();
     }
     
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-        LoadUserData();
+        await LoadUserData();
     }
     private async Task LoadUserData()
     {
-        UserNameLabel.Text = UserSession.UserName ;
+        UserNameLabel.Text = UserSession.UserName;
         EmailLabel.Text = UserSession.UserEmail;
+
+        if (UserSession.LoggedInUserId == null)
+            return;
 
         try
         {
@@ -34,6 +37,11 @@ public partial class ProfilePage : ContentPage
         {
             System.Diagnostics.Debug.WriteLine($"Stats error: {ex.Message}");
         }
+    }
+
+    private async void OnGarminConnectClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(GarminConnectPage));
     }
 
     private async void OnLogoutClicked(object sender, EventArgs e)

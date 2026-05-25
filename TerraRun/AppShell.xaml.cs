@@ -15,6 +15,7 @@ public partial class AppShell : Shell
             Routing.RegisterRoute(nameof(MyTournamentsPage), typeof(MyTournamentsPage));
             Routing.RegisterRoute(nameof(TournamentMapPage), typeof(TournamentMapPage));
             Routing.RegisterRoute(nameof(LeaderboardPage), typeof(LeaderboardPage));
+            Routing.RegisterRoute(nameof(GarminConnectPage), typeof(GarminConnectPage));
             System.Diagnostics.Debug.WriteLine("[DEBUG] Маршрут ProfilePage успешно зарегистрирован");
         }
         catch (Exception ex) 

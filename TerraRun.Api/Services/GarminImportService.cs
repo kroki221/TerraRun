@@ -13,7 +13,7 @@ public interface IGarminImportService
 public class GarminImportService : IGarminImportService
 {
     private readonly ApplicationDbContext _context;
-    private IGeoCellService _geoCellService;
+    private readonly IGeoCellService _geoCellService;
 
     public GarminImportService(ApplicationDbContext context, IGeoCellService geoCellService)
     {
@@ -23,8 +23,24 @@ public class GarminImportService : IGarminImportService
 
     public async Task<GarminImportResultDto> ImportRouteAsync(GarminImportRequestDto dto)
     {
+        if (dto.UserId <= 0)
+            throw new ArgumentException("Некорректный пользователь.", nameof(dto));
 
-        var orderedPoints = dto.Points.OrderBy(p => p.TimestampUtc).ToList();
+        if (dto.Points == null || dto.Points.Count == 0)
+            throw new ArgumentException("Маршрут не содержит точек для импорта.", nameof(dto));
+
+        var userExists = await _context.Users.AnyAsync(u => u.Id == dto.UserId);
+        if (!userExists)
+            throw new InvalidOperationException("Пользователь не найден.");
+
+        var orderedPoints = dto.Points
+            .Where(p => p.Latitude is >= -90 and <= 90 && p.Longitude is >= -180 and <= 180)
+            .OrderBy(p => p.TimestampUtc)
+            .ToList();
+
+        if (orderedPoints.Count == 0)
+            throw new ArgumentException("Маршрут не содержит корректных GPS-точек.", nameof(dto));
+
         var startUtc = dto.StartUtc ?? orderedPoints[0].TimestampUtc;
         var endUtc = dto.EndUtc ?? orderedPoints[^1].TimestampUtc;
 
@@ -38,7 +54,15 @@ public class GarminImportService : IGarminImportService
         _context.Runs.Add(run);
         await _context.SaveChangesAsync();
 
-        var uniqueH3Indices = dto.Points
+        _context.RunPoints.AddRange(orderedPoints.Select(point => new RunPoint
+        {
+            RunId = run.Id,
+            Latitude = point.Latitude,
+            Longitude = point.Longitude,
+            Timestamp = point.TimestampUtc
+        }));
+
+        var uniqueH3Indices = orderedPoints
             .Select(p => _geoCellService.GetCellIndex(p.Latitude, p.Longitude, 10))
             .Distinct()
             .ToList();

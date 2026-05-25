@@ -43,6 +43,15 @@
             <Label x:Name="EmailLabel" FontSize="18" Text="Загрузка..." />
         </VerticalStackLayout>
 
+        <Button Text="Подключить Garmin"
+                Clicked="OnGarminConnectClicked"
+                BackgroundColor="#2563EB"
+                TextColor="White"
+                FontAttributes="Bold"
+                CornerRadius="12"
+                HeightRequest="48"
+                Margin="0,10,0,0" />
+
         <Button Text="Выйти из аккаунта" 
                 Clicked="OnLogoutClicked" 
                 BackgroundColor="Red" 

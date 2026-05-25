@@ -37,7 +37,7 @@ public partial class MainPage
         }
         else
         {
-            await DisplayAlert("Упс", "Неверный логин или пароль", "ОК");
+            await DisplayAlert("Упс", _authService.LastError ?? "Неверный логин или пароль", "ОК");
         }
     }
 }

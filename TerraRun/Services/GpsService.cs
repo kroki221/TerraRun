@@ -11,13 +11,15 @@ public class GpsService
         return status == PermissionStatus.Granted;
     }
 
-    public async Task<Location> GetCurrentLocation()
+    public async Task<Location?> GetCurrentLocation(CancellationToken cancellationToken = default)
     {
         try
         {
             return await Geolocation.Default.GetLocationAsync(
-                new GeolocationRequest(GeolocationAccuracy.High, TimeSpan.FromSeconds(5)));
+                new GeolocationRequest(GeolocationAccuracy.Medium, TimeSpan.FromSeconds(5)),
+                cancellationToken);
         }
+        catch (OperationCanceledException) { return null; }
         catch { return null; }
     }
 }

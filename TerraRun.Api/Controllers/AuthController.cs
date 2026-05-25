@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TerraRun.Api.Data;
-using TerraRun.Api.Models;
 using TerraRun.Api.DTO;
+using TerraRun.Api.Models;
+using TerraRun.Api.Services;
 
 namespace TerraRun.Api.Controllers;
 
@@ -11,44 +12,80 @@ namespace TerraRun.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
-    
-    public AuthController(ApplicationDbContext context)
+    private readonly IPasswordHasher _passwordHasher;
+
+    public AuthController(ApplicationDbContext context, IPasswordHasher passwordHasher)
     {
         _context = context;
+        _passwordHasher = passwordHasher;
     }
 
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
-        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
-            return BadRequest("User c таким email уже такой существует");
+        var username = dto.Username.Trim();
+        var email = dto.Email.Trim();
+
+        if (string.IsNullOrWhiteSpace(username) ||
+            string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(dto.Password))
+        {
+            return BadRequest("Заполните имя пользователя, email и пароль.");
+        }
+
+        if (dto.Password.Length < 8)
+            return BadRequest("Пароль должен содержать минимум 8 символов.");
+
+        if (await _context.Users.AnyAsync(u => u.Email == email))
+            return BadRequest("Пользователь с таким email уже существует.");
+
+        if (await _context.Users.AnyAsync(u => u.Username == username))
+            return BadRequest("Пользователь с таким логином уже существует.");
 
         var user = new User
         {
-            Username = dto.Username,
-            Email = dto.Email,
-            PasswordHash = dto.Password,
+            Username = username,
+            Email = email,
+            PasswordHash = _passwordHasher.Hash(dto.Password),
             Experience = 0
         };
 
         _context.Add(user);
         await _context.SaveChangesAsync();
-        return Ok(user);
+
+        return Ok(ToResponse(user));
     }
-    
+
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        var user = await _context.Users
-            .FirstOrDefaultAsync(u => u.Username == request.Username && u.PasswordHash == request.Password);
+        var username = request.Username.Trim();
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
 
-        if (user == null)
+        if (user == null || !IsPasswordValid(user, request.Password))
+            return Unauthorized("Неверное имя пользователя или пароль.");
+
+        if (!_passwordHasher.IsHash(user.PasswordHash))
         {
-            return Unauthorized("Неверное имя пользователя или пароль");
+            user.PasswordHash = _passwordHasher.Hash(request.Password);
+            await _context.SaveChangesAsync();
         }
 
-        return Ok(new { user.Id, user.Username, user.Email });
+        return Ok(ToResponse(user));
     }
-    
+
+    private bool IsPasswordValid(User user, string password)
+    {
+        if (_passwordHasher.IsHash(user.PasswordHash))
+            return _passwordHasher.Verify(password, user.PasswordHash);
+
+        return user.PasswordHash == password;
+    }
+
+    private static object ToResponse(User user)
+    {
+        return new { user.Id, user.Username, user.Email };
+    }
+
     public record LoginRequest(string Username, string Password);
 }

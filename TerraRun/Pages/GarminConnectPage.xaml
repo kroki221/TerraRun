@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="TerraRun.Pages.GarminConnectPage"
+             BackgroundColor="#111827"
+             Title="Garmin">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="30" Spacing="24" VerticalOptions="Center">
+            <Border WidthRequest="80"
+                    HeightRequest="80"
+                    StrokeShape="RoundRectangle 40"
+                    BackgroundColor="#2563EB"
+                    HorizontalOptions="Center"
+                    StrokeThickness="0">
+                <Label Text="G"
+                       TextColor="White"
+                       FontSize="38"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Center"/>
+            </Border>
+
+            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                <Label Text="Синхронизация с Garmin"
+                       TextColor="White"
+                       FontSize="22"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"/>
+                <Label Text="Подключите Garmin User ID, чтобы импортировать пробежки и захватывать ячейки по маршрутам."
+                       TextColor="#9CA3AF"
+                       FontSize="14"
+                       HorizontalTextAlignment="Center"
+                       LineBreakMode="WordWrap"/>
+            </VerticalStackLayout>
+
+            <Border x:Name="StatusBanner"
+                    IsVisible="False"
+                    Padding="14"
+                    StrokeShape="RoundRectangle 8"
+                    BackgroundColor="#1E293B"
+                    Stroke="#334155">
+                <Label x:Name="StatusLabel"
+                       TextColor="#F3F4F6"
+                       FontSize="14"
+                       HorizontalTextAlignment="Center"/>
+            </Border>
+
+            <VerticalStackLayout x:Name="LinkedStateLayout" IsVisible="False" Spacing="18">
+                <Border Padding="15"
+                        StrokeShape="RoundRectangle 12"
+                        BackgroundColor="#064E3B"
+                        Stroke="#059669">
+                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
+                        <Label Text="Аккаунт Garmin подключен"
+                               TextColor="#A7F3D0"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"/>
+                        <Label x:Name="LinkedGarminIdLabel"
+                               TextColor="#D1FAE5"
+                               FontSize="12"
+                               HorizontalTextAlignment="Center"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button Text="Отвязать аккаунт"
+                        Clicked="OnUnlinkClicked"
+                        BackgroundColor="Transparent"
+                        TextColor="#EF4444"
+                        TextTransform="None"/>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="UnlinkedStateLayout" IsVisible="True" Spacing="18">
+                <Button x:Name="OAuthButton"
+                        Text="Войти через Garmin Connect"
+                        Clicked="OnOAuthConnectClicked"
+                        BackgroundColor="#2563EB"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        CornerRadius="12"
+                        HeightRequest="48"/>
+
+                <Grid ColumnDefinitions="*, Auto, *">
+                    <BoxView Grid.Column="0" HeightRequest="1" Color="#374151" VerticalOptions="Center"/>
+                    <Label Grid.Column="1" Text="ИЛИ ВРУЧНУЮ" TextColor="#6B7280" FontSize="11" Margin="10,0"/>
+                    <BoxView Grid.Column="2" HeightRequest="1" Color="#374151" VerticalOptions="Center"/>
+                </Grid>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="GARMIN USER ID" TextColor="#9CA3AF" FontSize="12" FontAttributes="Bold"/>
+
+                    <Border StrokeShape="RoundRectangle 12" BackgroundColor="#1F2937" Stroke="#374151" Padding="5,0">
+                        <Entry x:Name="GarminIdEntry"
+                               Placeholder="Например: grmn-8392-abc"
+                               PlaceholderColor="#6B7280"
+                               TextColor="White"
+                               HeightRequest="45"/>
+                    </Border>
+                </VerticalStackLayout>
+
+                <Button x:Name="SubmitButton"
+                        Text="Привязать Garmin ID"
+                        Clicked="OnManualLinkClicked"
+                        BackgroundColor="#374151"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        CornerRadius="12"
+                        HeightRequest="48"/>
+            </VerticalStackLayout>
+
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="False"
+                               IsVisible="False"
+                               Color="#2563EB"
+                               HorizontalOptions="Center"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
