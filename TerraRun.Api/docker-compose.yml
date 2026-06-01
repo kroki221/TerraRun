@@ -1,0 +1,29 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: TerraRun.Api/Dockerfile
+    container_name: terrarun-api
+    ports:
+      - "5000:5000"
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=DBTerra;Username=admin;Password=2910"
+      ASPNETCORE_ENVIRONMENT: "Production"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16
+    container_name: terrarun-db
+    restart: always
+    environment:
+      POSTGRES_DB: DBTerra
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: 2910
+    ports:
+      - "5432:5432"
+    volumes:
+      - terrarun_pgdata:/var/lib/postgresql/data
+
+volumes:
+  terrarun_pgdata:
