@@ -31,7 +31,7 @@ internal static class LoadTestRunner
                 var random = new Random(Environment.TickCount + workerId);
                 while (DateTime.UtcNow < stopAt)
                 {
-                    var request = RequestFactory.Create(random);
+                    var request = RequestFactory.Create(random, options);
                     var started = Stopwatch.GetTimestamp();
                     var ok = false;
 

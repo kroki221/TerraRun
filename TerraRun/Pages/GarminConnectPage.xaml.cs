@@ -121,6 +121,46 @@ public partial class GarminConnectPage : ContentPage
         }
     }
 
+    private async void OnUploadGpxClicked(object sender, EventArgs e)
+    {
+        var userId = TerraRun.UserSession.LoggedInUserId;
+        if (userId == null)
+        {
+            ShowStatus("Сначала войдите в аккаунт.", isError: true);
+            return;
+        }
+
+        try
+        {
+            var file = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = "Выберите GPX-файл тренировки"
+            });
+
+            if (file == null)
+                return;
+
+            if (!string.Equals(Path.GetExtension(file.FileName), ".gpx", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowStatus("Выберите файл с расширением .gpx.", isError: true);
+                return;
+            }
+
+            SetLoading(true);
+            var result = await _garminService.UploadGpxFile(userId.Value, file);
+            ShowStatus(result.Message, !result.IsSuccess);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[GARMIN ERROR] GPX upload: {ex.Message}");
+            ShowStatus("Не удалось выбрать или загрузить GPX-файл.", isError: true);
+        }
+        finally
+        {
+            SetLoading(false);
+        }
+    }
+
     private void SwitchToState(bool isLinked, string? garminUserId)
     {
         LinkedStateLayout.IsVisible = isLinked;
@@ -145,5 +185,6 @@ public partial class GarminConnectPage : ContentPage
         LinkedStateLayout.IsEnabled = !isLoading;
         SubmitButton.IsEnabled = !isLoading;
         OAuthButton.IsEnabled = !isLoading;
+        UploadGpxButton.IsEnabled = !isLoading;
     }
 }

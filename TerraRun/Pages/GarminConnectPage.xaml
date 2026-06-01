@@ -108,6 +108,30 @@
                         HeightRequest="48"/>
             </VerticalStackLayout>
 
+            <Border Padding="16"
+                    StrokeShape="RoundRectangle 12"
+                    BackgroundColor="#1F2937"
+                    Stroke="#374151">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Загрузка файла тренировки"
+                           TextColor="White"
+                           FontAttributes="Bold"
+                           FontSize="15"/>
+                    <Label Text="Выберите GPX-файл, выгруженный из Garmin. Маршрут будет импортирован как обычная пробежка."
+                           TextColor="#9CA3AF"
+                           FontSize="13"
+                           LineBreakMode="WordWrap"/>
+                    <Button x:Name="UploadGpxButton"
+                            Text="Загрузить GPX"
+                            Clicked="OnUploadGpxClicked"
+                            BackgroundColor="#2563EB"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            HeightRequest="48"/>
+                </VerticalStackLayout>
+            </Border>
+
             <ActivityIndicator x:Name="LoadingIndicator"
                                IsRunning="False"
                                IsVisible="False"

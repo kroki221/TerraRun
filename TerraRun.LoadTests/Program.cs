@@ -1,7 +1,8 @@
 var options = LoadTestOptions.Parse(args);
-await using var mockBackend = await MockBackend.StartAsync(options);
+await using var mockBackend = options.UseMockBackend ? await MockBackend.StartAsync(options) : null;
 
-Console.WriteLine("TerraRun mock backend load test");
+Console.WriteLine("TerraRun backend load test");
+Console.WriteLine($"Mode:            {options.Mode}");
 Console.WriteLine($"Base URL:        {options.BaseUrl}");
 Console.WriteLine($"Virtual users:   {options.Users}");
 Console.WriteLine($"Warmup:          {options.WarmupSeconds}s");

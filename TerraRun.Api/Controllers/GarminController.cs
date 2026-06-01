@@ -14,15 +14,18 @@ public class GarminController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
     private readonly IGarminImportService _garminImportService;
+    private readonly IGpxRouteParser _gpxRouteParser;
     private readonly GarminOptions _options;
 
     public GarminController(
         ApplicationDbContext context,
         IGarminImportService garminImportService,
+        IGpxRouteParser gpxRouteParser,
         IOptions<GarminOptions> options)
     {
         _context = context;
         _garminImportService = garminImportService;
+        _gpxRouteParser = gpxRouteParser;
         _options = options.Value;
     }
 
@@ -219,6 +222,52 @@ public class GarminController : ControllerBase
         catch (Exception ex)
         {
             return StatusCode(500, $"Ошибка при импорте маршрута: {ex.Message}");
+        }
+    }
+
+    [HttpPost("upload-gpx")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<IActionResult> UploadGpx([FromForm] int userId, [FromForm] IFormFile file)
+    {
+        if (userId <= 0)
+            return BadRequest("Invalid user.");
+
+        if (file == null || file.Length == 0)
+            return BadRequest("GPX file is empty.");
+
+        if (!string.Equals(Path.GetExtension(file.FileName), ".gpx", StringComparison.OrdinalIgnoreCase))
+            return BadRequest("Only GPX files are supported.");
+
+        var userExists = await _context.Users.AsNoTracking().AnyAsync(u => u.Id == userId);
+        if (!userExists)
+            return NotFound("User not found.");
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var points = await _gpxRouteParser.ParseAsync(stream, HttpContext.RequestAborted);
+
+            if (points.Count == 0)
+                return BadRequest("GPX file does not contain route points.");
+
+            var result = await _garminImportService.ImportRouteAsync(new GarminImportRequestDto
+            {
+                UserId = userId,
+                StartUtc = points.Min(p => p.TimestampUtc),
+                EndUtc = points.Max(p => p.TimestampUtc),
+                Points = points
+            });
+
+            return Ok(new
+            {
+                Message = "GPX import completed successfully.",
+                RunId = result.RunId,
+                Points = result.PointsImported
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"GPX import failed: {ex.Message}");
         }
     }
 

@@ -15,6 +15,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IGeoCellService, GeoCellService>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
 builder.Services.AddScoped<IGarminImportService, GarminImportService>();
+builder.Services.AddScoped<IGpxRouteParser, GpxRouteParser>();
 builder.Services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
 builder.Services.AddHttpClient<IGarminApiClient, GarminApiClient>();
 

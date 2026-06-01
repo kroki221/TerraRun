@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -62,6 +63,29 @@ public class GarminService
         {
             System.Diagnostics.Debug.WriteLine($"[SERVICE ERROR] Garmin unlink: {ex.Message}");
             return (false, "Не удалось связаться с сервером.");
+        }
+    }
+
+    public async Task<(bool IsSuccess, string Message)> UploadGpxFile(int userId, FileResult file)
+    {
+        try
+        {
+            await using var stream = await file.OpenReadAsync();
+            using var content = new MultipartFormDataContent();
+            using var fileContent = new StreamContent(stream);
+
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/gpx+xml");
+            content.Add(new StringContent(userId.ToString()), "userId");
+            content.Add(fileContent, "file", file.FileName);
+
+            var response = await _httpClient.PostAsync("Garmin/upload-gpx", content);
+            var message = await ReadMessage(response);
+            return (response.IsSuccessStatusCode, message);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SERVICE ERROR] GPX upload: {ex.Message}");
+            return (false, "Не удалось загрузить GPX-файл.");
         }
     }
 
