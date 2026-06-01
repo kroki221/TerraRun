@@ -2,15 +2,17 @@ services:
   api:
     build:
       context: .
-      dockerfile: TerraRun.Api/Dockerfile
+      dockerfile: Dockerfile
     container_name: terrarun-api
     ports:
       - "5000:5000"
     environment:
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=DBTerra;Username=admin;Password=2910"
+      ASPNETCORE_URLS: "http://+:5000"
       ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=DBTerra;Username=admin;Password=2910"
     depends_on:
       - db
+    restart: always
 
   db:
     image: postgres:16
