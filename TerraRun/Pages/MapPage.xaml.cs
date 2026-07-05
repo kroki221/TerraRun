@@ -8,13 +8,20 @@ namespace TerraRun.Pages;
 
 public partial class MapPage
 {
+    private static readonly TimeSpan LocationUpdateInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan ServerUpdateInterval = TimeSpan.FromSeconds(10);
+
     private bool _isTracking;
     private int? _currentRunId;
     private readonly RunService _runService;
     private readonly GpsService _gpsService = new();
+    private readonly MapLocationAnimator _locationAnimator = new();
     private readonly Mapsui.Layers.WritableLayer _routeLayer = new();
     private CancellationTokenSource? _locationLoopCts;
     private bool _isMapInitialized;
+    private bool _isBackgroundTrackingEnabled;
+    private bool _isRunButtonBusy;
+    private DateTime _lastServerUpdateUtc = DateTime.MinValue;
     
     public MapPage()
     {
@@ -28,6 +35,7 @@ public partial class MapPage
         if (_isMapInitialized)
             return;
 
+        _routeLayer.Opacity = 0.35;
         MapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
         MapView.Map.Layers.Add(_routeLayer);
         MapView.Map.Navigator.ZoomToLevel(15);
@@ -78,23 +86,44 @@ public partial class MapPage
             var location = await _gpsService.GetCurrentLocation(cancellationToken);
             if (location != null)
             {
-                MainThread.BeginInvokeOnMainThread(() =>
+                try
                 {
-                    MapView.MyLocationLayer.UpdateMyLocation(new Position(location.Latitude, location.Longitude));
-                    var sm = Mapsui.Projections.SphericalMercator.FromLonLat(location.Longitude, location.Latitude);
-                    MapView.Map.Navigator.CenterOn(sm.x, sm.y);
-                });
+                    await _locationAnimator.MoveToAsync(
+                        MapView,
+                        location.Latitude,
+                        location.Longitude,
+                        cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
 
-                if (_isTracking && _currentRunId.HasValue)
+                if (_isTracking &&
+                    _currentRunId.HasValue &&
+                    DateTime.UtcNow - _lastServerUpdateUtc >= ServerUpdateInterval)
                 {
-                    var response = await _runService.CaptureCell(_currentRunId.Value, location.Latitude, location.Longitude);
+                    _lastServerUpdateUtc = DateTime.UtcNow;
+#if ANDROID
+                    if (_isBackgroundTrackingEnabled)
+                    {
+                        await RefreshMapCells();
+                    }
+                    else
+                    {
+                        var response = await _runService.CaptureCell(_currentRunId.Value, location);
+                        if (response?.Boundary != null) await RefreshMapCells();
+                    }
+#else
+                    var response = await _runService.CaptureCell(_currentRunId.Value, location);
                     if (response?.Boundary != null) await RefreshMapCells();
+#endif
                 }
             }
 
             try
             {
-                await Task.Delay(5000, cancellationToken);
+                await Task.Delay(LocationUpdateInterval, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -107,6 +136,9 @@ public partial class MapPage
     {
         var allCells = await _runService.GetAllCapturedCells();
         if (allCells == null) return;
+        var pendingCells = _isTracking && _currentRunId.HasValue
+            ? await _runService.GetPendingRunCells(_currentRunId.Value)
+            : new List<CapturedCellDto>();
 
         MainThread.BeginInvokeOnMainThread(() =>
         {
@@ -116,35 +148,101 @@ public partial class MapPage
                 var color = MapHelper.GetCellColor(cell.OwnerUserId, UserSession.LoggedInUserId);
                 MapHelper.AddCellToLayer(_routeLayer, cell.Boundary, color);
             }
+
+            foreach (var cell in pendingCells)
+            {
+                MapHelper.AddCellToLayer(_routeLayer, cell.Boundary, Mapsui.Styles.Color.Green);
+            }
+
             _routeLayer.DataHasChanged();
         });
     }
     
     private async void OnRunButtonClicked(object sender, EventArgs e)
     {
-        if (_isTracking)
+        if (_isRunButtonBusy)
+            return;
+
+        _isRunButtonBusy = true;
+        RunButton.IsEnabled = false;
+
+        try
         {
-            _isTracking = false;
-            if (_currentRunId != null) await _runService.StopRun(_currentRunId.Value);
-            RunButton.Text = "Начать пробежку";
-            RunButton.BackgroundColor = Colors.Orange;
-        }
-        else
-        {
+            if (_isTracking)
+            {
+                _isTracking = false;
+                _isBackgroundTrackingEnabled = false;
+#if ANDROID
+                TerraRun.Platforms.Android.LocationTrackingService.Stop();
+#endif
+                if (_currentRunId != null)
+                {
+                    var stopped = await _runService.StopRun(_currentRunId.Value);
+                    if (!stopped)
+                    {
+                        await DisplayAlert(
+                            "Пробежка не засчитана",
+                            "Античит отклонил пробежку. Возможно, была слишком высокая скорость или движение на транспорте.",
+                            "ОК");
+                    }
+                }
+
+                _currentRunId = null;
+                await RefreshMapCells();
+                RunButton.Text = "Начать пробежку";
+                RunButton.BackgroundColor = Colors.Orange;
+                return;
+            }
+
             if (UserSession.LoggedInUserId == null)
             {
                 await DisplayAlert("Ошибка", "Сначала войдите в аккаунт", "ОК");
                 return;
             }
 
+            await _gpsService.CheckAndRequestBackgroundPermissions();
+
             var runId = await _runService.StartRun(UserSession.LoggedInUserId.Value);
-            if (runId.HasValue)
+            if (!runId.HasValue)
             {
-                _currentRunId = runId.Value;
-                _isTracking = true;
-                RunButton.Text = "Стоп";
-                RunButton.BackgroundColor = Colors.Red;
+                await DisplayAlert(
+                    "Не удалось начать пробежку",
+                    _runService.LastError ?? "Сервер не вернул идентификатор пробежки.",
+                    "ОК");
+                return;
             }
+
+            _currentRunId = runId.Value;
+            _isTracking = true;
+            _isBackgroundTrackingEnabled = false;
+            _lastServerUpdateUtc = DateTime.MinValue;
+            RunButton.Text = "Стоп";
+            RunButton.BackgroundColor = Colors.Red;
+
+#if ANDROID
+            try
+            {
+                TerraRun.Platforms.Android.LocationTrackingService.Start(runId.Value);
+                _isBackgroundTrackingEnabled = true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ANDROID SERVICE ERROR] {ex.Message}");
+                await DisplayAlert(
+                    "Фоновый режим недоступен",
+                    "Пробежка началась, но Android не дал запустить фоновый GPS-сервис. Пока приложение открыто, точки всё равно будут отправляться.",
+                    "ОК");
+            }
+#endif
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Ошибка", ex.Message, "ОК");
+        }
+        finally
+        {
+            RunButton.IsEnabled = true;
+            _isRunButtonBusy = false;
         }
     }
 

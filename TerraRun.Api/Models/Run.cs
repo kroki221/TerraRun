@@ -11,5 +11,9 @@ public class Run
     public int UserId { get; set; }
     public DateTime Start { get; set; }
     public DateTime End { get; set; }
+    public string Status { get; set; } = "Active";
+    public int AntiCheatScore { get; set; }
+    public string? InvalidReason { get; set; }
     public List<RunPoint> Points { get; set; } = new();
+    public List<RunCellClaim> CellClaims { get; set; } = new();
 }

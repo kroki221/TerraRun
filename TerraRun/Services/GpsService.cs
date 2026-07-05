@@ -11,6 +11,29 @@ public class GpsService
         return status == PermissionStatus.Granted;
     }
 
+    public async Task<bool> CheckAndRequestBackgroundPermissions()
+    {
+        if (!await CheckAndRequestPermissions())
+            return false;
+
+#if ANDROID
+        try
+        {
+            var status = await Permissions.CheckStatusAsync<Permissions.LocationAlways>();
+            if (status != PermissionStatus.Granted)
+                await Permissions.RequestAsync<Permissions.LocationAlways>();
+
+            return true;
+        }
+        catch
+        {
+            return true;
+        }
+#else
+        return true;
+#endif
+    }
+
     public async Task<Location?> GetCurrentLocation(CancellationToken cancellationToken = default)
     {
         try

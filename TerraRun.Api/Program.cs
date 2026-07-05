@@ -13,6 +13,7 @@ builder.Services.Configure<GarminOptions>(builder.Configuration.GetSection("Garm
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IGeoCellService, GeoCellService>();
+builder.Services.AddScoped<IRunAntiCheatService, RunAntiCheatService>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
 builder.Services.AddScoped<IGarminImportService, GarminImportService>();
 builder.Services.AddScoped<IGpxRouteParser, GpxRouteParser>();

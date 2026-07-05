@@ -49,9 +49,8 @@ public partial class ProfilePage : ContentPage
         var answer = await DisplayAlert("Выход", "Вы уверены, что хотите выйти?", "Да", "Нет");
         if (answer)
         {
-            UserSession.LoggedInUserId = null;
-            
-            await Shell.Current.GoToAsync("//LoginPage"); 
+            UserSession.Clear();
+            await Shell.Current.GoToAsync("//MainPage");
         }
     }
 }

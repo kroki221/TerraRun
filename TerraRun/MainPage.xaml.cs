@@ -30,10 +30,8 @@ public partial class MainPage
         var success = await _authService.Login(LoginUsername.Text, LoginPassword.Text);
         if (success != null)
         {
-            UserSession.LoggedInUserId = success.Id;
-            UserSession.UserName = success.UserName;
-            UserSession.UserEmail = success.Email;
-            await Navigation.PushAsync(new MapPage());
+            UserSession.Save(success.Id, success.UserName, success.Email);
+            await Shell.Current.GoToAsync(nameof(MapPage));
         }
         else
         {

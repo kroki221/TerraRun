@@ -43,6 +43,8 @@ public static class MapHelper
     
     public static Color GetCellColor(int cellOwnerId, int? currentUserId)
     {
-        return (cellOwnerId == currentUserId) ? Color.Green : Color.Red;
+        return cellOwnerId == currentUserId
+            ? Color.Green
+            : Color.Red;
     }
 }

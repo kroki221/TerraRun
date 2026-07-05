@@ -67,11 +67,21 @@ namespace TerraRun.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AntiCheatScore")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("End")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("InvalidReason")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("Start")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
@@ -79,6 +89,34 @@ namespace TerraRun.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Runs");
+                });
+
+            modelBuilder.Entity("TerraRun.Api.Models.RunCellClaim", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("H3Index")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("OwnerUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RunId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunId");
+
+                    b.ToTable("RunCellClaims");
                 });
 
             modelBuilder.Entity("TerraRun.Api.Models.RunPoint", b =>
@@ -89,6 +127,15 @@ namespace TerraRun.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<double?>("AccuracyMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("ActivityConfidence")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ActivityType")
+                        .HasColumnType("text");
+
                     b.Property<double>("Latitude")
                         .HasColumnType("double precision");
 
@@ -97,6 +144,9 @@ namespace TerraRun.Api.Migrations
 
                     b.Property<int>("RunId")
                         .HasColumnType("integer");
+
+                    b.Property<double?>("SpeedMetersPerSecond")
+                        .HasColumnType("double precision");
 
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("timestamp with time zone");
@@ -228,6 +278,15 @@ namespace TerraRun.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("TerraRun.Api.Models.RunCellClaim", b =>
+                {
+                    b.HasOne("TerraRun.Api.Models.Run", null)
+                        .WithMany("CellClaims")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TerraRun.Api.Models.RunPoint", b =>
                 {
                     b.HasOne("TerraRun.Api.Models.Run", null)
@@ -269,6 +328,8 @@ namespace TerraRun.Api.Migrations
 
             modelBuilder.Entity("TerraRun.Api.Models.Run", b =>
                 {
+                    b.Navigation("CellClaims");
+
                     b.Navigation("Points");
                 });
 #pragma warning restore 612, 618

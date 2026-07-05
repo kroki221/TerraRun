@@ -7,4 +7,8 @@ public class RunPoint
     public double Latitude { get; set; }
     public double Longitude { get; set; }
     public DateTime Timestamp { get; set; }
+    public double? AccuracyMeters { get; set; }
+    public string? ActivityType { get; set; }
+    public int? ActivityConfidence { get; set; }
+    public double? SpeedMetersPerSecond { get; set; }
 }

@@ -9,13 +9,18 @@ namespace TerraRun.Pages;
 [QueryProperty(nameof(Tournament), "Tournament")]
 public partial class TournamentMapPage : ContentPage
 {
+    private static readonly TimeSpan LocationUpdateInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan ServerUpdateInterval = TimeSpan.FromSeconds(10);
+
     private TournamentViewModel _tournament;
     private bool _isTracking;
     private readonly TournamentsService _tournamentsService;
     private readonly GpsService _gpsService = new();
+    private readonly MapLocationAnimator _locationAnimator = new();
     private readonly Mapsui.Layers.WritableLayer _cellsLayer = new();
     private CancellationTokenSource? _updateLoopCts;
     private bool _isMapInitialized;
+    private DateTime _lastServerUpdateUtc = DateTime.MinValue;
 
     public TournamentViewModel Tournament
     {
@@ -40,6 +45,7 @@ public partial class TournamentMapPage : ContentPage
         if (_isMapInitialized)
             return;
 
+        _cellsLayer.Opacity = 0.35;
         MapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
         MapView.Map.Layers.Add(_cellsLayer);
         MapView.Map.Navigator.ZoomToLevel(15);
@@ -90,32 +96,43 @@ public partial class TournamentMapPage : ContentPage
             var location = await _gpsService.GetCurrentLocation(cancellationToken);
             if (location != null)
             {
-                MainThread.BeginInvokeOnMainThread(() =>
+                try
                 {
-                    var sm = Mapsui.Projections.SphericalMercator.FromLonLat(location.Longitude, location.Latitude);
-                    MapView.Map.Navigator.CenterOn(sm.x, sm.y);
-                    MapView.MyLocationLayer.UpdateMyLocation(new Mapsui.UI.Maui.Position(location.Latitude, location.Longitude));
-                });
-                
-                if (_isTracking)
+                    await _locationAnimator.MoveToAsync(
+                        MapView,
+                        location.Latitude,
+                        location.Longitude,
+                        cancellationToken);
+                }
+                catch (OperationCanceledException)
                 {
-                    var result = await _tournamentsService.CaptureTournamentCell(Tournament.Id, location.Latitude, location.Longitude);
-                    
-                    if (result != null)
+                    break;
+                }
+
+                if (DateTime.UtcNow - _lastServerUpdateUtc >= ServerUpdateInterval)
+                {
+                    _lastServerUpdateUtc = DateTime.UtcNow;
+
+                    if (_isTracking)
+                    {
+                        var result = await _tournamentsService.CaptureTournamentCell(
+                            Tournament.Id,
+                            location.Latitude,
+                            location.Longitude);
+
+                        if (result != null)
+                            await RefreshTournamentCells();
+                    }
+                    else
                     {
                         await RefreshTournamentCells();
                     }
                 }
             }
-            
-            else if (!_isTracking) 
-            {
-                await RefreshTournamentCells();
-            }
 
             try
             {
-                await Task.Delay(3000, cancellationToken);
+                await Task.Delay(LocationUpdateInterval, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -151,12 +168,15 @@ public partial class TournamentMapPage : ContentPage
         var r = (ownerId * 63) % 255;
         var g = (ownerId * 127) % 255;
         var b = (ownerId * 191) % 255;
-        return new Mapsui.Styles.Color(r, g, b, 180);
+        return new Mapsui.Styles.Color(r, g, b);
     }
 
     private void OnStartClicked(object? sender, EventArgs e)
     {
         _isTracking = !_isTracking;
+        if (_isTracking)
+            _lastServerUpdateUtc = DateTime.MinValue;
+
         StartBtn.Text = _isTracking ? "СТОП" : "СТАРТ";
         StartBtn.BackgroundColor = _isTracking ? Colors.Red : Colors.Green;
     }
