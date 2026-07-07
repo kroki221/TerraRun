@@ -23,9 +23,17 @@ public partial class MapPage
     private bool _isRunButtonBusy;
     private DateTime _lastServerUpdateUtc = DateTime.MinValue;
     
+    // Создаём в коде, а не в XAML: рантаймовый XAML-парсер ищет конструктор рефлексией и падает на iOS (AOT)
+    private readonly MapView MapView = new()
+    {
+        VerticalOptions = LayoutOptions.Fill,
+        HorizontalOptions = LayoutOptions.Fill
+    };
+
     public MapPage()
     {
         InitializeComponent();
+        RootGrid.Children.Insert(0, MapView);
         _runService = new RunService();
         SetupMap();
     }

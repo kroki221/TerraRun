@@ -33,9 +33,18 @@ public partial class TournamentMapPage : ContentPage
         }
     }
     
+    // Создаём в коде, а не в XAML: рантаймовый XAML-парсер ищет конструктор рефлексией и падает на iOS (AOT)
+    private readonly MapView MapView = new()
+    {
+        VerticalOptions = LayoutOptions.Fill,
+        HorizontalOptions = LayoutOptions.Fill
+    };
+
     public TournamentMapPage()
     {
         InitializeComponent();
+        Grid.SetRow(MapView, 0);
+        RootGrid.Children.Insert(0, MapView);
         _tournamentsService = new TournamentsService();
         BindingContext = this;
     }

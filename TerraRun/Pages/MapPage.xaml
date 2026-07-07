@@ -1,15 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:mapsui="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
              x:Class="TerraRun.Pages.MapPage"
              Title="Карта пробежки"
              NavigationPage.HasNavigationBar="False">
 
-    <Grid>
-        <mapsui:MapView x:Name="MapView" 
-                        VerticalOptions="Fill" 
-                        HorizontalOptions="Fill" />
+    <Grid x:Name="RootGrid">
+        <!-- MapView создаётся в code-behind: XAML-инстанцирование через рефлексию падает на iOS (AOT) -->
 
         <Grid Padding="20" RowDefinitions="Auto, *, Auto" IgnoreSafeArea="False">
     

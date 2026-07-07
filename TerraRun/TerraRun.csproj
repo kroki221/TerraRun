@@ -45,6 +45,8 @@
         <ApplicationId>com.sbalashov.terrarun</ApplicationId>
         <RuntimeIdentifier>ios-arm64</RuntimeIdentifier>
         <MtouchLink>SdkOnly</MtouchLink>
+        <!-- Xcode 26.6 ships the same 26.5 SDK; official workaround from dotnet/macios#25658. Remove when a workload supporting 26.6 ships. -->
+        <ValidateXcodeVersion>false</ValidateXcodeVersion>
     </PropertyGroup>
 
     <ItemGroup>
@@ -79,10 +81,5 @@
         <PackageReference Include="Mapsui.Nts" Version="5.0.2" />
     </ItemGroup>
 
-    <ItemGroup>
-      <MauiXaml Update="Pages\MapPage.xaml">
-        <SubType>Designer</SubType>
-      </MauiXaml>
-    </ItemGroup>
 
 </Project>
