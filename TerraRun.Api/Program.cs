@@ -22,6 +22,25 @@ builder.Services.AddHttpClient<IGarminApiClient, GarminApiClient>();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    const int maxAttempts = 10;
+
+    for (var attempt = 1; attempt <= maxAttempts; attempt++)
+    {
+        try
+        {
+            db.Database.Migrate();
+            break;
+        }
+        catch when (attempt < maxAttempts)
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(3));
+        }
+    }
+}
+
 app.UseSwagger();
 app.UseSwaggerUI(c => 
 {

@@ -28,5 +28,30 @@
 	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TerraRun uses your location to show your run on the map and capture territory cells.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>TerraRun can continue recording your run location while the screen is off.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>TerraRun can continue recording your run location while the screen is off.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>TerraRun may use motion information to help validate that an activity is a run.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>51.250.106.115</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
 </dict>
 </plist>

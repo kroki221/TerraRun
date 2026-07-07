@@ -1,4 +1,5 @@
-﻿using TerraRun.Pages;
+using TerraRun.Pages;
+
 namespace TerraRun;
 
 public partial class AppShell : Shell
@@ -6,7 +7,7 @@ public partial class AppShell : Shell
     public AppShell()
     {
         InitializeComponent();
-        try 
+        try
         {
             Routing.RegisterRoute(nameof(MenuPage), typeof(MenuPage));
             Routing.RegisterRoute(nameof(MapPage), typeof(MapPage));
@@ -19,13 +20,12 @@ public partial class AppShell : Shell
             Routing.RegisterRoute(nameof(GarminConnectPage), typeof(GarminConnectPage));
             System.Diagnostics.Debug.WriteLine("[DEBUG] Маршрут ProfilePage успешно зарегистрирован");
 
-            if (UserSession.IsLoggedIn)
-            {
-                Dispatcher.Dispatch(async () => await GoToAsync(nameof(MapPage)));
-            }
+            // Keep startup on the login page. If the saved session points to a
+            // crashing map state, the user can still open the app and see errors.
         }
-        catch (Exception ex) 
+        catch (Exception ex)
         {
+            Services.CrashLogService.Save(ex);
             System.Diagnostics.Debug.WriteLine($"[DEBUG] Ошибка регистрации роута: {ex.Message}");
         }
     }
